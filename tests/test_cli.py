@@ -727,19 +727,27 @@ class ReviewShow(unittest.TestCase):
 
     def test_desktop_opener_per_os(self):
         from agenteda import commands as C
-        self.assertEqual(C.desktop_opener("Darwin", {}), ["open", "-a", "Preview"])
+        self.assertEqual(C.desktop_opener("Darwin", {}), ["open", "-a", "Safari"])  # a browser, not Preview (#36)
+        self.assertEqual(C.desktop_opener("Darwin", {"AGENTEDA_VIEWER": "Preview"}), ["open", "-a", "Preview"])
         self.assertEqual(C.desktop_opener("Windows", {}), "startfile")
         self.assertIsNone(C.desktop_opener("Linux", {}))  # headless: paths only
+        for system in ("Darwin", "Windows", "Linux"):
+            self.assertIsNone(C.desktop_opener(system, {"AGENTEDA_VIEWER": "none", "DISPLAY": ":0"}))
+        with unittest.mock.patch.object(C.shutil, "which", return_value="/usr/bin/firefox"):
+            self.assertEqual(C.desktop_opener("Linux", {"AGENTEDA_VIEWER": "firefox"}), ["firefox"])
+            self.assertEqual(C.desktop_opener("Windows", {"AGENTEDA_VIEWER": "firefox"}), ["firefox"])
+        with unittest.mock.patch.object(C.shutil, "which", return_value=None):  # unknown command: the OS default
+            self.assertEqual(C.desktop_opener("Windows", {"AGENTEDA_VIEWER": "nosuch"}), "startfile")
 
     def test_open_files_per_os(self):
         from agenteda import commands as C
         png = self.parts / "a.png"
         png.write_bytes(b"x")
         ok, bad = unittest.mock.Mock(returncode=0), unittest.mock.Mock(returncode=1)
-        with unittest.mock.patch.object(C, "desktop_opener", return_value=["open", "-a", "Preview"]):  # macOS
+        with unittest.mock.patch.object(C, "desktop_opener", return_value=["open", "-a", "Safari"]):  # macOS
             with unittest.mock.patch.object(C.subprocess, "run", return_value=ok) as run_:
                 self.assertTrue(C.open_files([png]))
-                self.assertEqual(run_.call_args[0][0], ["open", "-a", "Preview", str(png)])
+                self.assertEqual(run_.call_args[0][0], ["open", "-a", "Safari", str(png)])
             with unittest.mock.patch.object(C.subprocess, "run", return_value=bad):
                 self.assertFalse(C.open_files([png]))  # viewer failed: not reported as opened
             self.assertFalse(C.open_files([self.parts / "missing.png"]))  # missing file: not opened, no launch

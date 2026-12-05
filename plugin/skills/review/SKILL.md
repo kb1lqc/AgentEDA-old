@@ -9,9 +9,10 @@ description: List and look at what stands between a design and REVIEWED - librar
    datasheet", ask one question for the link or file path (offer the library's `datasheet_url`, which it prints, as
    the suggestion), then rerun with `--pdf <link or file>` for that part. A hash that differs from the library pin is
    a note, not a stop.
-3. The command opens each datasheet crop in the desktop viewer (`--open none` only prints the paths). The person
+3. The command opens each datasheet crop in the viewer (macOS: Safari; `$AGENTEDA_VIEWER` overrides; `--open none`
+   only prints the paths). The person
    compares each row with its image and gives the verdict; keep the list in the chat. Read an image only if they ask.
-   Open each row's images yourself (`open -a Preview <absolute paths>`, from `.git/agenteda/review-root/.review-cache/`
+   Open each row's images yourself (`open -a Safari <absolute paths>`, from `.git/agenteda/review-root/.review-cache/`
    when `--open none` prints relative ones) and confirm the command succeeded, one row per turn.
    **Card format, every row:** `Part:key`, the datasheet filename and PDF page (from the row's cite), then the value and
    conditions. Add a "check" line only when the row has a real trap (sibling row, sign, condition). No image paths, no

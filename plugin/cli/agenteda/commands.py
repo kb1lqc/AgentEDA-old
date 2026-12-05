@@ -331,11 +331,17 @@ def _pdf_names_part(pdf, value):
 
 
 def desktop_opener(system=None, env=None):
-    """How to open a file on this desktop: argv prefix, "startfile" (Windows) or None (headless: print paths only)."""
+    """How to open a file on this desktop: argv prefix, "startfile" (Windows) or None (headless: print paths only).
+    $AGENTEDA_VIEWER overrides: "none" prints paths only; on macOS an app name (open -a <app>), elsewhere a command."""
     import platform
     system, env = system or platform.system(), os.environ if env is None else env
+    viewer = env.get("AGENTEDA_VIEWER", "").strip()
+    if viewer.lower() == "none":
+        return None
     if system == "Darwin":
-        return ["open", "-a", "Preview"]  # crops are PNGs: Preview, not whatever the default app is
+        return ["open", "-a", viewer or "Safari"]  # a browser by default: Preview hangs on review crops (issue #36)
+    if viewer and shutil.which(viewer):
+        return [viewer]
     if system == "Windows":
         return "startfile"
     if (env.get("DISPLAY") or env.get("WAYLAND_DISPLAY")) and shutil.which("xdg-open"):

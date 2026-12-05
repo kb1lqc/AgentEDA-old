@@ -49,8 +49,8 @@ def parser():
     sw.add_argument("target", nargs="?", help="Part or Part:key")
     sw.add_argument("--block", help="a bench: only the rows its analysis reads")
     sw.add_argument("--pdf", help="the person's datasheet link or file path (one part)")
-    sw.add_argument("--open", choices=["auto", "none"], default="auto", help="open the images with the desktop viewer")
-    sw.add_argument("--max-open", type=int, default=1)  # one image: Preview hangs on piles of windows
+    sw.add_argument("--open", choices=["auto", "none"], default="auto", help="open the images (macOS: Safari; $AGENTEDA_VIEWER names another app, or none)")
+    sw.add_argument("--max-open", type=int, default=1)  # one image per row: viewers bog down on piles of windows
     for name in ("start", "pr"):
         rp = rs.add_parser(name)
         rp.add_argument("--who", help="GitHub login (default: gh api user)")
