@@ -735,6 +735,21 @@ class ReviewShow(unittest.TestCase):
             got = {f.name: w for f, w in C.find_local_docs({"package": "VSSOP-10 (DGS0010A)"}, "INA229", [d])}
         self.assertEqual(got, {"ds.pdf": "datasheet", "pkg.pdf": "package drawing"})
 
+    def test_missing_docs_lists_what_to_ask_for(self):
+        from agenteda import commands as C
+        comp = {"package": "VSSOP-10 (DGS0010A)", "datasheet_url": "https://v.example/ds.pdf"}
+        both = C.missing_docs(comp, [])
+        self.assertEqual(len(both), 2)
+        self.assertIn("https://v.example/ds.pdf", both[0])
+        self.assertIn("DGS0010A", both[1])
+        self.assertEqual(C.missing_docs(comp, [(Path("a.pdf"), "datasheet and package drawing")]), [])
+        out = unittest.mock.Mock(returncode=0, stdout="DGS0010A\n 4221984/A 05/2015\n 4221984/A 05/2015")
+        with unittest.mock.patch.object(C.subprocess, "run", return_value=out):
+            self.assertEqual(C.package_drawing_refs("x.pdf", "DGS0010A"), [("4221984", "A", "05/2015")])
+            lines = C.missing_docs(comp, [(Path("a.pdf"), "datasheet")])
+        self.assertEqual(len(lines), 1)
+        self.assertIn("4221984/A 05/2015", lines[0])
+
     def test_fetch_refuses_bad_urls_and_paths(self):
         from agenteda import commands as C
         with self.assertRaises(core.Usage):

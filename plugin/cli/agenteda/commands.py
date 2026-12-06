@@ -353,6 +353,35 @@ def find_local_docs(comp, value, dirs=None):
     return found
 
 
+def package_drawing_refs(pdf, code):
+    """From a datasheet's own text: the drawing numbers printed with the package code's mechanical pages, as
+    [(number, rev, date)], e.g. [("4221984", "A", "05/2015")]. The vendor's standalone drawing for that number may be a
+    later revision. Read-only (pdftotext)."""
+    rc = subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True, text=True)
+    if rc.returncode != 0 or code.upper() not in rc.stdout.upper():
+        return []
+    return sorted(set(re.findall(r"\b(\d{7})/([A-Z])\s+(\d{2}/\d{4})", rc.stdout)))
+
+
+def missing_docs(comp, found):
+    """What to ask the person for when it is not on this machine: the datasheet, and the vendor's package drawing
+    (the footprint land-pattern source). One line each, with where to get it. `found` is find_local_docs' result."""
+    have = {w for _, w in found}
+    code = re.search(r"\(([A-Za-z0-9]{5,})\)", comp.get("package", ""))
+    lines = []
+    if not any("datasheet" in w for w in have):
+        lines.append(f"need the datasheet: {comp.get('datasheet_url') or '(no datasheet_url in the library)'}")
+    if code and not any("package drawing" in w for w in have):
+        refs = ""
+        for f, w in found:
+            if "datasheet" in w:
+                r = package_drawing_refs(f, code.group(1))
+                refs = "; its datasheet prints drawing " + ", ".join(f"{n}/{v} {d}" for n, v, d in r) if r else ""
+        lines.append(f"need the vendor's package drawing for {code.group(1)} (footprint land pattern, latest revision, "
+                     f"the standalone PDF){refs}")
+    return lines
+
+
 def desktop_opener(system=None, env=None):
     """How to open a file on this desktop: argv prefix, "startfile" (Windows) or None (headless: print paths only)."""
     import platform
@@ -448,9 +477,11 @@ def review_show(ws, a):
             local = find_local_docs(comp, Path(rel).name)
             for f, what in local:
                 r.findings.append(f"found on this machine: {f} (text names the {what})")
-            r.next = ("ask the person to confirm the datasheet (one question; offer the files found on this machine "
-                      "first, then the library's datasheet_url, so they confirm it is the intended part), then rerun "
-                      "with --pdf <link or file>; a found package drawing is the footprint land-pattern source")
+            r.findings.extend(missing_docs(comp, local))
+            r.next = ("ask the person for what is missing (they may need to download it): one message listing each "
+                      "needed file with its link (web-search the vendor's package drawing by package code and drawing "
+                      "number and give the link; never guess a URL), and offer the files found on this machine for "
+                      "them to confirm. They drop the PDFs in Downloads or give a path; rerun with --pdf <link or file>")
             return r
         if pdf.is_file() and not _pdf_names_part(pdf, Path(rel).name):
             notes.append(f"{Path(rel).name}: the PDF text does not mention the part (check it is the intended part)")
