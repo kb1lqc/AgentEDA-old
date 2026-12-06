@@ -48,7 +48,7 @@ def parser():
     sw.add_argument("--block", help="a bench: only the rows its analysis reads")
     sw.add_argument("--pdf", help="the person's datasheet link or file path (one part)")
     sw.add_argument("--open", choices=["auto", "none"], default="auto", help="open the images with the desktop viewer")
-    sw.add_argument("--max-open", type=int, default=1)  # one image: Preview hangs on piles of windows
+    sw.add_argument("--max-open", type=int, default=1)  # one image at a time: piles of windows are hard to compare
 
     s = sub.add_parser("part")
     ps = s.add_subparsers(dest="action", required=True)

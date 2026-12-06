@@ -726,7 +726,7 @@ class ReviewShow(unittest.TestCase):
 
     def test_desktop_opener_per_os(self):
         from agenteda import commands as C
-        self.assertEqual(C.desktop_opener("Darwin", {}), ["open", "-a", "Preview"])
+        self.assertEqual(C.desktop_opener("Darwin", {}), ["open", "-a", "Safari"])
         self.assertEqual(C.desktop_opener("Windows", {}), "startfile")
         self.assertIsNone(C.desktop_opener("Linux", {}))  # headless: paths only
 
@@ -735,10 +735,10 @@ class ReviewShow(unittest.TestCase):
         png = self.parts / "a.png"
         png.write_bytes(b"x")
         ok, bad = unittest.mock.Mock(returncode=0), unittest.mock.Mock(returncode=1)
-        with unittest.mock.patch.object(C, "desktop_opener", return_value=["open", "-a", "Preview"]):  # macOS
+        with unittest.mock.patch.object(C, "desktop_opener", return_value=["open", "-a", "Safari"]):  # macOS
             with unittest.mock.patch.object(C.subprocess, "run", return_value=ok) as run_:
                 self.assertTrue(C.open_files([png]))
-                self.assertEqual(run_.call_args[0][0], ["open", "-a", "Preview", str(png)])
+                self.assertEqual(run_.call_args[0][0], ["open", "-a", "Safari", str(png)])
             with unittest.mock.patch.object(C.subprocess, "run", return_value=bad):
                 self.assertFalse(C.open_files([png]))  # viewer failed: not reported as opened
             self.assertFalse(C.open_files([self.parts / "missing.png"]))  # missing file: not opened, no launch

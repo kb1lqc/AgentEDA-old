@@ -318,7 +318,7 @@ def desktop_opener(system=None, env=None):
     import platform
     system, env = system or platform.system(), os.environ if env is None else env
     if system == "Darwin":
-        return ["open", "-a", "Preview"]  # crops are PNGs: Preview, not whatever the default app is
+        return ["open", "-a", "Safari"]  # review crops and datasheet pages open in Safari, the same for every user
     if system == "Windows":
         return "startfile"
     if (env.get("DISPLAY") or env.get("WAYLAND_DISPLAY")) and shutil.which("xdg-open"):
