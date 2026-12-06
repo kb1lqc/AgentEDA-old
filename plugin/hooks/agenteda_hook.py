@@ -44,7 +44,8 @@ LAYOUT_CMD = re.compile(r"\bkicad-cli\s+pcb\b|\bpcbnew\b|\bpcb\s+layout\b|\.kica
 GENERATED = [  # (regex on the repo-relative path, what generates it)
     (r"^components/[^/]+/[^/]+/README\.md$", "python3 -m lib.readme"),
     (r"^components/[^/]+/([^/]+)/\1\.zen$", "python3 -m lib.zen (change component.toml)"),
-    (r"^components/[^/]+/[^/]+/review/review\.toml$", "tools/ds_review.py (stamps live in component.toml)"),
+    (r"^(?:review/[^/]+/[^/]+|components/[^/]+/[^/]+/review)/review\.toml$",
+     "tools/ds_review.py (it holds no stamp: stamps live in review/<Mfr>/<Value>/stamps/<login>.toml)"),
     (r"^docs/(PARTS|EQUATIONS)\.md$", "python3 -m lib.readme / tools/equations.py index"),
     (r"^benches/[^/]+/docs/design-analysis(\.md|\.pdf|/)", "python3 blocks/<Block>/analysis.py"),
     (r"^benches/[^/]+/docs/[^/]+\.pdf$", "tools/schematic/export_pdf.sh"),

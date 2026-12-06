@@ -63,7 +63,7 @@ How to read the "Future" column:
 | `python3 -m lib.readme` | Generates part READMEs and indexes | step of `agenteda verify` |
 | `tools/equations.py` | Library equation records | no command in plan rev 7 |
 | `tools/review.py` | A person's datasheet check page, stamp and PR button | mentor only; the default way to look at the rows is `agenteda review show` (reuses its `build_model`, statement cards and crops; evidence is built in a scratch root with `tools/ds_review.py --root`, never in the library checkout) |
-| `tools/stamp.py` | Writes a person's stamp into checked rows | mentor only |
+| `tools/stamp.py` | Writes a person's stamp file entries for checked rows | a person only (any engineer, approved at the Claude Code prompt); `agenteda review start` opens the session branch first and `agenteda review pr` commits the session's stamp files, rebases (own file merged by union), pushes and opens one stamp-only PR that library CI merges by itself |
 | `tools/check_stamps.py` | Every stamp a PR adds names the PR author | CI internal (P4 stamp hardening) |
 | `tools/pr_status.py` | The PR review-status comment | CI internal |
 | `tools/schematic/erc.sh` | KiCad ERC counts by category | step of `agenteda verify` (schematic gates) |

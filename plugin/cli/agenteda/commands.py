@@ -217,7 +217,8 @@ def review_list(ws, a):
     st = status(ws, type("A", (), {"brief": False})())
     r.label = st.label
     if items:
-        r.next = "a person stamps these (mentor only): tools/review.py in AgentEDA-Parts; agents never stamp"
+        r.next = ("a person checks them (agenteda review show) and stamps in one session: agenteda review start, the "
+                  "stamp commands they approve, agenteda review pr; agents never stamp")
     return r
 
 
@@ -264,7 +265,12 @@ have = {(r["part"], r["key"]) for r in out}
 for d, keys in dirs.items():
     if not keys:
         continue
-    ledger = RV.evidence_merge(RV.read_toml(d / "review" / "review.toml"), RV.cache_dir(root, d))
+    try:  # the ledger with its states read from the stamp files (lib.stamps.ledger); older releases: the file itself
+        from lib import stamps as ST
+        led = ST.ledger(d) if hasattr(ST, "ledger") else RV.read_toml(ST.review_dir(d) / ST.LEDGER)
+    except ImportError:  # before review state moved out of the package
+        led = RV.read_toml(d / "review" / "review.toml")
+    ledger = RV.evidence_merge(led, RV.cache_dir(root, d))
     comp = RV.read_toml(d / "component.toml")
     params, status = comp.get("param", {}), RV.RS.review(d, root)["status"]
     for key in sorted(keys):
@@ -276,6 +282,12 @@ for d, keys in dirs.items():
         out.append(row(d, key, tier, why, RV.RS.statement_card(d, key, root), pg, imgs, True))
 print("\n@@JSON@@\n" + json.dumps({"rows": out}))
 '''
+
+def review_dir_of(parts, rel):
+    """A part's review state: review/<Mfr>/<Value>/ (library T1 layout), else the older in-package review/."""
+    new = Path(parts) / "review" / Path(rel).relative_to("components")
+    return new if new.is_dir() else Path(parts) / rel / "review"
+
 
 FETCH_UA = "Mozilla/5.0 (agenteda)"  # generic client name; some vendors refuse an empty or library default agent
 
@@ -401,7 +413,7 @@ def review_show(ws, a):
                 r.next = "ask the person for another link or file path, then rerun with --pdf"
                 return r
             notes.append(f"{Path(rel).name}: datasheet from {a.pdf}")
-        elif not pdf.is_file() and (parts / rel / "review").is_dir():
+        elif not pdf.is_file() and review_dir_of(parts, rel).is_dir():
             r.broken = True
             r.findings.append(f"{Path(rel).name}: no local datasheet at {comp.get('datasheet_file')}")
             r.findings.append(f"library lists: {comp.get('datasheet_url') or '(no datasheet_url)'}")
@@ -413,16 +425,20 @@ def review_show(ws, a):
             notes.append(f"{Path(rel).name}: the PDF text does not mention the part (check it is the intended part)")
         pin = {}
         try:
-            pin = tomllib.loads((parts / rel / "review" / "review.toml").read_text()).get("inputs", {})
+            pin = tomllib.loads((review_dir_of(parts, rel) / "review.toml").read_text()).get("inputs", {})
         except (OSError, ValueError):
             pass
         if pdf.is_file() and pin.get("pdf_sha256") and _sha256(pdf) != pin["pdf_sha256"]:
             notes.append(f"{Path(rel).name}: local PDF differs from the ledger pin (viewing and stamping still allowed)")
-        # evidence lives in a scratch root, never in the library checkout: ds_review.py rewrites review/review.toml, and
+        # evidence lives in a scratch root, never in the library checkout: ds_review.py rewrites the ledger, and
         # a PDF that differs from the pin would turn every human-stamped row into PDF_CHANGED there
         if pdf.is_file():
             shutil.rmtree(rr / rel, ignore_errors=True)
             shutil.copytree(parts / rel, rr / rel)
+            rdir = review_dir_of(parts, rel)
+            if rdir.is_relative_to(parts / "review"):  # the ledger and stamp files live beside the package (T1)
+                shutil.rmtree(rr / rdir.relative_to(parts), ignore_errors=True)
+                shutil.copytree(rdir, rr / rdir.relative_to(parts))
             (rr / comp["datasheet_file"]).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(pdf, rr / comp["datasheet_file"])
             # every run: the copy's ledger is the real one again, and ds_review re-renders only what changed
