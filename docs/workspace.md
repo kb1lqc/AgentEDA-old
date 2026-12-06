@@ -110,9 +110,14 @@ its author included, until someone tags.
 | 2 | Parts | `check_stamps.py`: own-file, append-only, hash-match; auto-merge for stamp-only PRs; lapsed-stamp comment; part-PR auto-merge with the lapse exception | Parts #91 |
 | 3 | Parts | `release.yml` on push to `main` | Parts #92 (first tag run waits for a `components/**` merge) |
 | 4 | AgentEDA | `agenteda review` session batching and one PR; labels read stamps from `main` with cache and SHA | AgentEDA #41 (`agenteda review start` / `pr`); Parts labels from `main`: AgentEDA #42 with Parts #94 (rule 8 notes) |
-| 5 | Blocks | Formula stamps in `stamps/`; analysis reads parts from the `pcb` cache at the pin; `PARTS_VERSION` narrowed | |
+| 5 | Blocks | Formula stamps in `stamps/`; analysis reads parts from the `pcb` cache at the pin; `PARTS_VERSION` narrowed | MVP: Parts v0.14.0 pinned (Blocks #50); block tags on push to `main` (Blocks #51); formula stamps in per-login files, report records the `stamps/` commit, stamp-only PRs auto-merge (Blocks #52). Later: analysis from the `pcb` cache (needs Parts #95 and a library tag); labels read formula stamps live from `main` |
 | 6 | AgentEDA | `agenteda outdated` and `--update` | |
 | 7 | AgentEDA | Board tools into the CLI; `agenteda board new`; `setup` roles | |
 | 8 | Blocks | FourStringSwitchMonitor to its own repo | |
 
-Branch protection on each `main` must allow the auto-merge paths in steps 2 and 3 and nothing else; the mentor sets it.
+Branch protection on each `main` must allow the auto-merge paths in steps 2, 3 and 5 and nothing else; the mentor sets it.
+
+**Minimum viable for a team (2026-12-06, mentor):** steps 1 to 5 as marked above. With them, ten people can stamp rows
+and formulas at once (own files, no conflicts), stamps count on `main` without a tag, stamp-only PRs merge themselves,
+and component and block tags are automatic. Steps 6 to 8 are conveniences for many boards and wait until a second
+board or engineer needs them; until then `pcb add` bumps pins by hand and FourStringSwitchMonitor stays in Blocks.
