@@ -79,7 +79,8 @@ Each output carries two labels: **design maturity** (`DRAFT`, `CHECKED`, `REVIEW
 |---|---|---|
 | **Agent alone** (logged in the PR, with a diff table for any number a requirement traces) | Work inside the confirmed `design.toml` and intent. E96 (or a standard series) at 1% or better. BOM consolidation, only when the replacement is at least as good in every tested attribute: voltage rating after derating, power, tolerance, TCR, package, dielectric (a script decides). `constraints check` re-runs after every change. DRAFT imports of named or approved parts. Fetches, branches, commits, pushes, PRs. | Agent |
 | **Ask (decision card)** | Leaving the intent or scope; topology or architecture; a trade-off the constraints do not settle; a margin below target; a constraint conflict (pushback); parts the mentor did not name (one batched card); **MCU pin moves** (firmware-visible); a new fetch domain outside the environment's network policy | Mentor answers |
-| **Mentor only** | Human stamps; merging to `main`; release tags (through `/agenteda:release`, which the mentor runs); confirming `design.toml` | Mentor |
+| **Person only** (T1, [workspace.md](workspace.md)) | Human stamps and revokes, by anyone, approved at the permission prompt; merging to `main`, except the auto-merge paths below; library tags `vX.Y.Z`; confirming `design.toml` | Any engineer; tags and `design.toml`: mentor |
+| **CI alone** (T1; planned, live as each step of workspace.md lands) | Auto-merge of a stamp-only PR (own stamp files, append-only, hashes match) and of a part PR on green CI that lapses no human stamp; component tags on every circuit-changing merge to Parts `main` | CI |
 
 - **`design.toml` workflow.** The agent drafts and edits it in conversation. The mentor's confirmation of the one-page
   read-back records the file's hash in `decisions.toml`. Any later edit changes the hash, so `status` warns
@@ -541,6 +542,7 @@ reference board.
 | R2 | Provisional pins accepted (labelled DRAFT) |
 | R3 | MCU pin moves always ask |
 | R4 | Handoff target: KiCad 10 "Update PCB from Schematic" |
+| T1 | Team workflow (2026-12-05, [workspace.md](workspace.md)): stamps count on `main` and need no tag; anyone stamps; per-login stamp files outside `pcb` packages; stamp-only and part PRs auto-merge; component tags automatic; `agenteda outdated` warns instead of bot bumps; one repo per board |
 
 ## Review record
 - **Revisions 1 to 3:** the expert, platform and first adversarial reviews.
