@@ -687,8 +687,9 @@ class ReviewShow(unittest.TestCase):
         (part / "component.toml").write_text(
             '[part]\nvalue = "P1"\ndatasheet_url = "https://vendor.example/p1.pdf"\n'
             'datasheet_file = "docs/datasheets/p1.pdf"\n')
-        (part / "review").mkdir()
-        (part / "review" / "review.toml").write_text("")
+        led = cls.parts / "review" / "Acme" / "P1" / "review.toml"  # review state beside the package (library T1)
+        led.parent.mkdir(parents=True)
+        led.write_text("")
         (cls.parts / "tools").mkdir()
         (cls.parts / "tools" / "review.py").write_text("")
         sh("git", "-C", str(cls.parts), "-c", "user.email=t@t", "-c", "user.name=t", "add", "-A")
@@ -755,6 +756,15 @@ class ReviewShow(unittest.TestCase):
         with unittest.mock.patch.object(C, "desktop_opener", return_value=None):  # headless
             self.assertFalse(C.open_files([png]))
 
+    def test_review_dir_of_both_layouts(self):
+        from agenteda import commands as C
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            rel = "components/Acme/P2"
+            self.assertEqual(C.review_dir_of(root, rel), root / rel / "review")  # older library: in the package
+            (root / "review" / "Acme" / "P2").mkdir(parents=True)
+            self.assertEqual(C.review_dir_of(root, rel), root / "review" / "Acme" / "P2")
+
     def test_desktop_opener_linux_needs_display_and_xdg_open(self):
         from agenteda import commands as C
         with unittest.mock.patch.object(C.shutil, "which", return_value="/usr/bin/xdg-open"):
@@ -765,7 +775,8 @@ class ReviewShow(unittest.TestCase):
             self.assertIsNone(C.desktop_opener("Linux", {"DISPLAY": ":0"}))
 
     def test_never_writes_the_library_ledger(self):
-        before = (self.parts / "components" / "Acme" / "P1" / "review" / "review.toml").read_text()
+        led = self.parts / "review" / "Acme" / "P1" / "review.toml"
+        before = led.read_text()
         run(self.parts, "review", "show", "P1", env={"AGENTEDA_NO_OPEN": "1"})
-        self.assertEqual((self.parts / "components" / "Acme" / "P1" / "review" / "review.toml").read_text(), before)
+        self.assertEqual(led.read_text(), before)
         self.assertEqual(core.git(self.parts, "status", "--porcelain"), "")

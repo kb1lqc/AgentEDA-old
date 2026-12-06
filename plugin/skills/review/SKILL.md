@@ -1,6 +1,6 @@
 ---
 name: review
-description: List and look at what stands between a design and REVIEWED - library rows and equation records without a current human stamp, and footprints not VERIFIED - with `agenteda review list` (filters --by-cause, --layout-critical, --feeds) and `agenteda review show <Part>[:<key>] | --block <Bench> [--pdf <link or file>]` (the rows with their datasheet crops). Use when asked what needs review, to review rows, what blocks a release label, or what layout depends on.
+description: List and look at what stands between a design and REVIEWED - library rows and equation records without a current human stamp, and footprints not VERIFIED - with `agenteda review list` (filters --by-cause, --layout-critical, --feeds) and `agenteda review show <Part>[:<key>] | --block <Bench> [--pdf <link or file>]` (the rows with their datasheet crops); a person's stamps go in one session, `agenteda review start` then `agenteda review pr` (one stamp-only PR). Use when asked what needs review, to review or stamp rows, what blocks a release label, or what layout depends on.
 ---
 **Default way to review parts: in Claude Code, no browser page.**
 1. `agenteda review list --feeds` names the rows. To look at them: `agenteda review show <Part>[:<key>]` or
@@ -17,11 +17,13 @@ description: List and look at what stands between a design and REVIEWED - librar
    conditions. Add a "check" line only when the row has a real trap (sibling row, sign, condition). No image paths, no
    restated history, no next-row list. Acknowledge a verdict in one short line ("recorded, not stamped"; give the stamp
    command once per session). Output tokens are the cost: one row, one short card.
-4. Stamping is theirs. When they say "stamp the ok rows", run one plain `python3 tools/stamp.py
-   --approved-in-claude-code <Part:key>...` with exactly the rows they confirmed `ok` in chat (no compound command);
-   the permission prompt shows it to them and their approval is the stamp (without the flag the tool refuses under
-   `CLAUDECODE`). Never write `verified`, never stamp a row they did not confirm, never run the library's browser
-   review page.
+4. Stamping is theirs, in the library working copy (AgentEDA-Parts-dev). Before the first stamp of a session run
+   `agenteda review start` (their session branch from `origin/main`). When they say "stamp the ok rows", run one plain
+   `python3 tools/stamp.py --approved-in-claude-code <Part:key>...` with exactly the rows they confirmed `ok` in chat
+   (no compound command); the permission prompt shows it to them and their approval is the stamp (without the flag
+   the tool refuses under `CLAUDECODE`). It changes only their own stamp file. At the end of the session run
+   `agenteda review pr`: one stamp-only PR, which library CI merges by itself; relay its verdict and URL. Never write
+   `verified`, never stamp a row they did not confirm, never run the library's browser review page.
 
 **Formulas, also in Claude Code** ("review the INA229 formulas"). Python 3.12 only (`.venv/bin/python`).
 1. Cards: `python3 tools/equations.py page <Block> --out-dir <scratch dir>` in AgentEDA-Blocks (library formulas: the

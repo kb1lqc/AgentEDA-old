@@ -27,7 +27,10 @@ its author included, until someone tags.
      `reason`). A revoked stamp stops counting. Anyone may revoke.
 4. **Review state is outside every `pcb` package.** The stamp files, the generated ledger (`review.toml`) and
    `export_check.toml` move from `components/<Mfr>/<Value>/review/` to `review/<Mfr>/<Value>/`, and part READMEs carry
-   no stamp or review status (`agenteda status` and the review page show it). Evidence (2026-12-05, `pcb` 0.4.105):
+   no stamp or review status (`agenteda status` and the review page show it). No committed file holds anything a stamp
+   decides: the ledger keeps row hashes, never a stamp or its state, and `docs/PARTS.md` carries no status, so a
+   stamp PR is stamp files only (fix 2026-12-06: before it, CI failed a stamp-only PR on a stale ledger and the
+   auto-merge classed one with the ledger as manual). Evidence (2026-12-05, `pcb` 0.4.105):
    - A file added under `components/Murata/GCM188/review/` made `pcb publish --check` list GCM188 for a new tag; the
      same file under a root `review/Murata/GCM188/` did not.
    - The `pcb` binary has no exclude option; any file in a component folder (README, component.toml, review/) is
@@ -99,10 +102,10 @@ its author included, until someone tags.
 
 | Step | Repo | What | Done |
 |---|---|---|---|
-| 1 | Parts | Move review state to `review/<Mfr>/<Value>/`, per-login stamp files, revokes, migration with identical-label test; README status out; `REVIEWED` without release | |
-| 2 | Parts | `check_stamps.py`: own-file, append-only, hash-match; auto-merge for stamp-only PRs; lapsed-stamp comment; part-PR auto-merge with the lapse exception | |
-| 3 | Parts | `release.yml` on push to `main` | |
-| 4 | AgentEDA | `agenteda review` session batching and one PR; labels read stamps from `main` with cache and SHA | |
+| 1 | Parts | Move review state to `review/<Mfr>/<Value>/`, per-login stamp files, revokes, migration with identical-label test; README status out; `REVIEWED` without release | Parts #90; stamp state out of the ledger: Parts #93 |
+| 2 | Parts | `check_stamps.py`: own-file, append-only, hash-match; auto-merge for stamp-only PRs; lapsed-stamp comment; part-PR auto-merge with the lapse exception | Parts #91 |
+| 3 | Parts | `release.yml` on push to `main` | Parts #92 (first tag run waits for a `components/**` merge) |
+| 4 | AgentEDA | `agenteda review` session batching and one PR; labels read stamps from `main` with cache and SHA | session PR: `agenteda review start` / `pr`; labels from `main`: next |
 | 5 | Blocks | Formula stamps in `stamps/`; analysis reads parts from the `pcb` cache at the pin; `PARTS_VERSION` narrowed | |
 | 6 | AgentEDA | `agenteda outdated` and `--update` | |
 | 7 | AgentEDA | Board tools into the CLI; `agenteda board new`; `setup` roles | |

@@ -4,6 +4,7 @@
   agenteda verify [--ci] [args...]                the repo's after-change chain (--ci: Blocks preflight, CI parity)
   agenteda review list [--by-cause|--layout-critical|--feeds]   rows and formulas that lack a human stamp
   agenteda review show <Part>[:<key>] | --block <Bench> [--pdf <link|file>] [--open auto|none]   the rows to check, with datasheet crops
+  agenteda review start|pr [--who <login>]        library working copy: one session branch, then one stamp-only PR
   agenteda part new|quick <Mfr> <Value> --datasheet-url URL [--stock-footprint Lib:Name] [--pdf DS.pdf]
   agenteda part status <Value>...                 one part's label and release status
   agenteda jobs [start verify|part-check <Value> | resume]      background checks
@@ -19,6 +20,7 @@ import sys
 
 from . import commands as C
 from . import jobs as J
+from . import session as SE
 from .core import EXIT_USAGE, Usage, Workspace
 
 
@@ -49,6 +51,11 @@ def parser():
     sw.add_argument("--pdf", help="the person's datasheet link or file path (one part)")
     sw.add_argument("--open", choices=["auto", "none"], default="auto", help="open the images with the desktop viewer")
     sw.add_argument("--max-open", type=int, default=1)  # one image: Preview hangs on piles of windows
+    for name in ("start", "pr"):
+        rp = rs.add_parser(name)
+        rp.add_argument("--who", help="GitHub login (default: gh api user)")
+        if name == "start":
+            rp.add_argument("--date", help=argparse.SUPPRESS)  # YYYY-MM-DD for the branch name (tests)
 
     s = sub.add_parser("part")
     ps = s.add_subparsers(dest="action", required=True)
@@ -91,7 +98,7 @@ def main(argv=None):
         elif a.cmd == "verify":
             r = C.verify(ws, a)
         elif a.cmd == "review":
-            r = C.review_show(ws, a) if a.action == "show" else C.review_list(ws, a)
+            r = {"show": C.review_show, "list": C.review_list, "start": SE.start, "pr": SE.pr}[a.action](ws, a)
         elif a.cmd == "part":
             if a.action == "status":
                 if ws.kind == "blocks":
