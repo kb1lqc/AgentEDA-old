@@ -10,6 +10,7 @@ from pathlib import Path
 
 from . import jobs as J
 from . import labels as L
+from . import stampsrc as S
 from . import viewer
 from .core import Result, Usage, first_line, git, log_path, parts_version, py_json, python, run_tool
 
@@ -31,7 +32,8 @@ def status(ws, a):
     resumed = J.resume(ws) if a.brief else []
     jc = J.counts(J.load(ws) if resumed else js)
     if ws.kind == "parts":
-        labs = L.part_labels(ws, r.log)
+        env, warn, src = S.main_tree(ws.parts, r.log)  # rule 8: stamps from Parts main, rows from this checkout
+        labs = L.part_labels(ws, r.log, env=env)
         if labs is None and not (ws.parts / "lib" / "label.py").is_file():
             r.label = "no label (this library release predates lib.label)"
         elif labs is None:
@@ -42,7 +44,7 @@ def status(ws, a):
             r.label, c = L.summarize_parts(labs)
             r.counts.update(c)
             tag = L.latest_tag(ws.root)
-            rel = L.parts_released(ws, r.log, tag)
+            rel = L.parts_released(ws, r.log, tag, env)
             if tag:
                 was = L.summarize_parts(rel)[0] if rel else "no label (before lib.label)"
                 if was != r.label:
@@ -51,6 +53,9 @@ def status(ws, a):
                 if x["maturity"] != "REVIEWED":
                     r.findings.append(f"{x['value']}: {x['maturity']} · fp {x['footprint']} ({'; '.join(x['reasons'])})")
             r.data = {"parts": {x["value"]: {k: x[k] for k in ("maturity", "footprint", "counts", "reasons")} for x in labs}}
+            r.data["stamp_source"] = src  # the commit of Parts main the stamps came from (--json)
+        if warn:
+            r.findings.insert(0, warn)
     else:
         now = L.report_labels(ws.root)
         low = L.lowest_line(now.values())

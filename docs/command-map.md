@@ -86,7 +86,7 @@ How to read the "Future" column:
 
 | New in P3 | What it does | Command |
 |---|---|---|
-| AgentEDA-Parts `python3 -m lib.label` | Maturity labels and footprint state (`docs/spec/labels.md` there) | `agenteda status` (**P3**) |
+| AgentEDA-Parts `python3 -m lib.label` | Maturity labels and footprint state (`docs/spec/labels.md` there); stamps from a cached Parts `main` | `agenteda status` (**P3**) |
 | AgentEDA-Parts `lib/land.py` | Land-pattern check against datasheet rows through a `[land]` map | feeds the labels |
 | AgentEDA-Blocks `analysis/_label.py` | The report's label bullet and section | step of each `analysis.py` |
 

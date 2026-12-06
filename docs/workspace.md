@@ -50,6 +50,10 @@ its author included, until someone tags.
 8. **Labels read stamps from `main`** of Parts (rows) and Blocks (formulas), fetched and cached. A stamp counts only if
    its row hash equals the row at the pinned tag. Each report records the stamp-source commit SHA. Offline: the last
    cache, with a WARN giving its age and SHA; never a failure.
+   - Parts rows (done): `agenteda status` fetches Parts `main`, caches its `review/` tree by commit
+     (`~/.cache/agenteda/stamps/<owner>-<repo>/<sha>/`) and runs `lib.label` with `AGENTEDA_STAMPS_FROM` and
+     `AGENTEDA_STAMPS_SHA` (Parts `docs/spec/stamps.md`, "Stamp source"); `--json` gives `data.stamp_source`.
+   - Blocks formulas and the report's SHA line come with step 5, which moves Blocks analysis onto the pinned parts.
 
 ### Merging and tags
 9. **Part PRs auto-merge on green CI.** A DRAFT part must be useful at once; the label says how far to trust it.
@@ -105,7 +109,7 @@ its author included, until someone tags.
 | 1 | Parts | Move review state to `review/<Mfr>/<Value>/`, per-login stamp files, revokes, migration with identical-label test; README status out; `REVIEWED` without release | Parts #90; stamp state out of the ledger: Parts #93 |
 | 2 | Parts | `check_stamps.py`: own-file, append-only, hash-match; auto-merge for stamp-only PRs; lapsed-stamp comment; part-PR auto-merge with the lapse exception | Parts #91 |
 | 3 | Parts | `release.yml` on push to `main` | Parts #92 (first tag run waits for a `components/**` merge) |
-| 4 | AgentEDA | `agenteda review` session batching and one PR; labels read stamps from `main` with cache and SHA | session PR: `agenteda review start` / `pr`; labels from `main`: next |
+| 4 | AgentEDA | `agenteda review` session batching and one PR; labels read stamps from `main` with cache and SHA | AgentEDA #41 (`agenteda review start` / `pr`); Parts labels from `main`: AgentEDA #42 with Parts #94 (rule 8 notes) |
 | 5 | Blocks | Formula stamps in `stamps/`; analysis reads parts from the `pcb` cache at the pin; `PARTS_VERSION` narrowed | |
 | 6 | AgentEDA | `agenteda outdated` and `--update` | |
 | 7 | AgentEDA | Board tools into the CLI; `agenteda board new`; `setup` roles | |

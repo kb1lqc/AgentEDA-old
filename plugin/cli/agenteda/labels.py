@@ -16,12 +16,13 @@ FP_ORDER = ("DIFF", "UNCHECKED", "PLACEHOLDER", "VERIFIED")
 LABEL_RE = re.compile(r"^- Label: \*\*(.*?)\*\*", re.M)
 
 
-def part_labels(ws, log, root=None):
-    """[part label dict] for every part (lib.label --all --json), or None when the library has no lib.label."""
+def part_labels(ws, log, root=None, env=None):
+    """[part label dict] for every part (lib.label --all --json), or None when the library has no lib.label. env: the
+    stamp source (stampsrc.main_tree)."""
     root = Path(root or ws.parts)
     if not (root / "lib" / "label.py").is_file():
         return None
-    rc, out = run_tool(ws, [python(), "-m", "lib.label", "--all", "--json"], log, cwd=root)
+    rc, out = run_tool(ws, [python(), "-m", "lib.label", "--all", "--json"], log, cwd=root, env=env)
     try:
         return json.loads(out[out.index("["):]) if rc == 0 else None
     except ValueError:
@@ -88,9 +89,9 @@ def latest_tag(root, pattern="v*"):
     return git(root, "describe", "--tags", "--abbrev=0", "--match", pattern) or None
 
 
-def parts_released(ws, log, tag):
+def parts_released(ws, log, tag, env=None):
     """Part labels at a release tag, computed by that tag's own lib.label in a temporary worktree (None: no lib.label
-    at that tag)."""
+    at that tag); env: the stamp source, which a tag's lib.label before the stamp source ignores."""
     if not tag or not git(ws.parts, "ls-tree", tag, "lib/label.py"):
         return None
     with tempfile.TemporaryDirectory(prefix="agenteda-rel-") as t:
@@ -99,6 +100,6 @@ def parts_released(ws, log, tag):
                           capture_output=True).returncode:
             return None
         try:
-            return part_labels(ws, log, wt)
+            return part_labels(ws, log, wt, env)
         finally:
             subprocess.run(["git", "-C", str(ws.parts), "worktree", "remove", "--force", str(wt)], capture_output=True)
