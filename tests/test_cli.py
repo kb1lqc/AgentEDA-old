@@ -710,13 +710,30 @@ class ReviewShow(unittest.TestCase):
         self.assertIn("no part NOPE", err)
 
     def test_no_pdf_asks_the_person_and_never_fetches(self):
-        rc, out, _ = run(self.parts, "review", "show", "P1", env={"AGENTEDA_NO_OPEN": "1"})
+        empty = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, empty, True)
+        rc, out, _ = run(self.parts, "review", "show", "P1", env={"AGENTEDA_NO_OPEN": "1", "AGENTEDA_DOC_DIRS": str(empty)})
         self.assertEqual(rc, 1)
         self.assertRegex(out.splitlines()[0], r"^agenteda review show: BROKEN")
         self.assertIn("no local datasheet at docs/datasheets/p1.pdf", out)
         self.assertIn("library lists: https://vendor.example/p1.pdf", out)  # offered as the suggestion
         self.assertIn("ask the person", out)
         self.assertFalse((self.parts / "docs" / "datasheets" / "p1.pdf").exists())
+
+    def test_find_local_docs_by_value_and_package_code(self):
+        from agenteda import commands as C
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d, True)
+        for n in ("ds.pdf", "pkg.pdf", "other.pdf"):
+            (d / n).write_bytes(b"%PDF")
+        text = {"ds.pdf": "INA229 85-V monitor", "pkg.pdf": "DGS0010A VSSOP", "other.pdf": "unrelated"}
+        fake = lambda argv, **k: unittest.mock.Mock(returncode=0, stdout=text[Path(argv[-2]).name])
+        with unittest.mock.patch.object(C.subprocess, "run", side_effect=fake):
+            got = {f.name: w for f, w in C.find_local_docs({"package": "VSSOP-10 (DGS0010A)"}, "INA229AIDGS", [d])}
+        self.assertEqual(got, {"ds.pdf": "datasheet", "pkg.pdf": "package drawing"})  # series INA229 from the Value
+        with unittest.mock.patch.object(C.subprocess, "run", side_effect=fake):
+            got = {f.name: w for f, w in C.find_local_docs({"package": "VSSOP-10 (DGS0010A)"}, "INA229", [d])}
+        self.assertEqual(got, {"ds.pdf": "datasheet", "pkg.pdf": "package drawing"})
 
     def test_fetch_refuses_bad_urls_and_paths(self):
         from agenteda import commands as C

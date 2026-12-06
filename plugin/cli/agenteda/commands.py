@@ -330,6 +330,29 @@ def _pdf_names_part(pdf, value):
     return rc.returncode != 0 or v in text or bool(series and norm(series.group()) in text)
 
 
+def find_local_docs(comp, value, dirs=None):
+    """Datasheet and package-drawing PDFs the person already has: top-level PDFs in the doc folders (AGENTEDA_DOC_DIRS,
+    else ~/Downloads and ~/Desktop) whose first pages name the part Value or its package code (the "(DGS0010A)" in
+    `package`). Read-only: pdftotext only, never opens or runs anything. Returns [(path, what it names)]; the
+    caller offers them in one question, so the person confirms they are the intended part."""
+    if dirs is None:
+        env = os.environ.get("AGENTEDA_DOC_DIRS")
+        dirs = [Path(d) for d in env.split(os.pathsep) if d] if env else [Path.home() / "Downloads", Path.home() / "Desktop"]
+    norm = lambda t: re.sub(r"[^A-Za-z0-9]", "", t).upper()
+    code = re.search(r"\(([A-Za-z0-9]{5,})\)", comp.get("package", ""))
+    series = re.match(r"[A-Za-z]+\d*", value)  # INA229AIDGS -> INA229: the first pages name the series, not the orderable
+    wants = {"datasheet": norm(series.group() if series else value), **({"package drawing": norm(code.group(1))} if code else {})}
+    found = []
+    for d in dirs:
+        for pdf in sorted(Path(d).glob("*.pdf"), key=lambda f: -f.stat().st_mtime)[:200]:
+            rc = subprocess.run(["pdftotext", "-l", "3", str(pdf), "-"], capture_output=True, text=True)
+            text = norm(rc.stdout) if rc.returncode == 0 else ""
+            names = [k for k, w in wants.items() if w and w in text]
+            if names:
+                found.append((pdf, " and ".join(names)))
+    return found
+
+
 def desktop_opener(system=None, env=None):
     """How to open a file on this desktop: argv prefix, "startfile" (Windows) or None (headless: print paths only)."""
     import platform
@@ -422,9 +445,12 @@ def review_show(ws, a):
             r.broken = True
             r.findings.append(f"{Path(rel).name}: no local datasheet at {comp.get('datasheet_file')}")
             r.findings.append(f"library lists: {comp.get('datasheet_url') or '(no datasheet_url)'}")
-            r.next = ("ask the person for the datasheet link or file path (one question; offer the library's "
-                      "datasheet_url as the suggestion, so they confirm it is the intended part), then rerun with "
-                      "--pdf <link or file>")
+            local = find_local_docs(comp, Path(rel).name)
+            for f, what in local:
+                r.findings.append(f"found on this machine: {f} (text names the {what})")
+            r.next = ("ask the person to confirm the datasheet (one question; offer the files found on this machine "
+                      "first, then the library's datasheet_url, so they confirm it is the intended part), then rerun "
+                      "with --pdf <link or file>; a found package drawing is the footprint land-pattern source")
             return r
         if pdf.is_file() and not _pdf_names_part(pdf, Path(rel).name):
             notes.append(f"{Path(rel).name}: the PDF text does not mention the part (check it is the intended part)")

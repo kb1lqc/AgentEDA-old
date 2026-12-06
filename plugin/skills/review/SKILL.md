@@ -6,7 +6,8 @@ description: List and look at what stands between a design and REVIEWED - librar
 1. `agenteda review list --feeds` names the rows. To look at them: `agenteda review show <Part>[:<key>]` or
    `agenteda review show --block <Bench>` (the block's rows: the same list `review list` gives).
 2. The datasheet comes from the person, so they confirm it is the intended part. When the command prints "no local
-   datasheet", ask one question for the link or file path (offer the library's `datasheet_url`, which it prints, as
+   datasheet", read its "found on this machine" lines first (it searches Downloads and Desktop, or
+   `AGENTEDA_DOC_DIRS`, by part Value and package code; never search by hand) and ask one question for the link or file path (offer the library's `datasheet_url`, which it prints, as
    the suggestion), then rerun with `--pdf <link or file>` for that part. A hash that differs from the library pin is
    a note, not a stop.
 3. The command opens each datasheet crop in the desktop viewer (`--open none` only prints the paths). The person
