@@ -727,7 +727,7 @@ class ReviewShow(unittest.TestCase):
     def test_desktop_opener_per_os(self):
         from agenteda import commands as C
         self.assertEqual(C.desktop_opener("Darwin", {}), ["open", "-a", "Safari"])
-        self.assertEqual(C.desktop_opener("Windows", {}), "startfile")
+        self.assertEqual(C.desktop_opener("Windows", {}), "browser")
         self.assertIsNone(C.desktop_opener("Linux", {}))  # headless: paths only
 
     def test_open_files_per_os(self):
@@ -742,27 +742,20 @@ class ReviewShow(unittest.TestCase):
             with unittest.mock.patch.object(C.subprocess, "run", return_value=bad):
                 self.assertFalse(C.open_files([png]))  # viewer failed: not reported as opened
             self.assertFalse(C.open_files([self.parts / "missing.png"]))  # missing file: not opened, no launch
-        with unittest.mock.patch.object(C, "desktop_opener", return_value=["xdg-open"]):  # Linux desktop
-            with unittest.mock.patch.object(C.subprocess, "run", return_value=ok) as run_:
+        with unittest.mock.patch.object(C, "desktop_opener", return_value="browser"):  # Linux or Windows
+            with unittest.mock.patch.object(C.webbrowser, "open", return_value=True) as wb:
                 self.assertTrue(C.open_files([png]))
-                self.assertEqual(run_.call_args[0][0], ["xdg-open", str(png)])
-        with unittest.mock.patch.object(C, "desktop_opener", return_value="startfile"):  # Windows
-            with unittest.mock.patch.object(C.os, "startfile", create=True) as sf:
-                self.assertTrue(C.open_files([png]))
-                sf.assert_called_once_with(png)
-            with unittest.mock.patch.object(C.os, "startfile", create=True, side_effect=OSError):
-                self.assertFalse(C.open_files([png]))  # no PNG handler
+                wb.assert_called_once_with(png.resolve().as_uri())
+            with unittest.mock.patch.object(C.webbrowser, "open", return_value=False):
+                self.assertFalse(C.open_files([png]))  # no browser found
         with unittest.mock.patch.object(C, "desktop_opener", return_value=None):  # headless
             self.assertFalse(C.open_files([png]))
 
-    def test_desktop_opener_linux_needs_display_and_xdg_open(self):
+    def test_desktop_opener_linux_needs_display(self):
         from agenteda import commands as C
-        with unittest.mock.patch.object(C.shutil, "which", return_value="/usr/bin/xdg-open"):
-            self.assertEqual(C.desktop_opener("Linux", {"DISPLAY": ":0"}), ["xdg-open"])
-            self.assertEqual(C.desktop_opener("Linux", {"WAYLAND_DISPLAY": "wayland-0"}), ["xdg-open"])
-            self.assertIsNone(C.desktop_opener("Linux", {}))
-        with unittest.mock.patch.object(C.shutil, "which", return_value=None):
-            self.assertIsNone(C.desktop_opener("Linux", {"DISPLAY": ":0"}))
+        self.assertEqual(C.desktop_opener("Linux", {"DISPLAY": ":0"}), "browser")
+        self.assertEqual(C.desktop_opener("Linux", {"WAYLAND_DISPLAY": "wayland-0"}), "browser")
+        self.assertIsNone(C.desktop_opener("Linux", {}))
 
     def test_never_writes_the_library_ledger(self):
         before = (self.parts / "components" / "Acme" / "P1" / "review" / "review.toml").read_text()

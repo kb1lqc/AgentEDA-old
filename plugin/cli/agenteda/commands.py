@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import time
+import webbrowser
 from pathlib import Path
 
 from . import jobs as J
@@ -314,15 +315,13 @@ def _pdf_names_part(pdf, value):
 
 
 def desktop_opener(system=None, env=None):
-    """How to open a file on this desktop: argv prefix, "startfile" (Windows) or None (headless: print paths only)."""
+    """How to open a file on this desktop: argv prefix, "browser" (Windows, Linux desktop) or None (headless: print paths only)."""
     import platform
     system, env = system or platform.system(), os.environ if env is None else env
     if system == "Darwin":
         return ["open", "-a", "Safari"]  # review crops and datasheet pages open in Safari, the same for every user
-    if system == "Windows":
-        return "startfile"
-    if (env.get("DISPLAY") or env.get("WAYLAND_DISPLAY")) and shutil.which("xdg-open"):
-        return ["xdg-open"]
+    if system == "Windows" or env.get("DISPLAY") or env.get("WAYLAND_DISPLAY"):
+        return "browser"  # the user's default web browser, via a file:// URL
     return None
 
 
@@ -335,11 +334,8 @@ def open_files(paths):
         if not Path(p).is_file():
             ok = False
             continue
-        if op == "startfile":
-            try:
-                os.startfile(p)  # noqa: Windows only; opens the default PNG viewer
-            except OSError:  # no program is associated with PNG
-                ok = False
+        if op == "browser":
+            ok = webbrowser.open(Path(p).resolve().as_uri()) and ok
         else:
             rc = subprocess.run([*op, str(p)], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             ok = ok and rc.returncode == 0

@@ -9,7 +9,7 @@ description: List and look at what stands between a design and REVIEWED - librar
    datasheet", ask one question for the link or file path (offer the library's `datasheet_url`, which it prints, as
    the suggestion), then rerun with `--pdf <link or file>` for that part. A hash that differs from the library pin is
    a note, not a stop.
-3. The command opens each datasheet crop in the browser (Safari on macOS) (`--open none` only prints the paths). The person
+3. The command opens each datasheet crop in the browser (Safari on macOS, the default browser elsewhere) (`--open none` only prints the paths). The person
    compares each row with its image and gives the verdict; keep the list in the chat. Read an image only if they ask.
    Open each row's images yourself (`open -a Safari <absolute paths>`; the full datasheet page too: `open -a Safari "file://<pdf>#page=N"`, from `.git/agenteda/review-root/.review-cache/`
    when `--open none` prints relative ones) and confirm the command succeeded, one row per turn.
