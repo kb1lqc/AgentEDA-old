@@ -1,6 +1,6 @@
 ---
 name: review
-description: List and look at what stands between a design and REVIEWED - library rows and equation records without a current human stamp, and footprints not VERIFIED - with `agenteda review list` (filters --by-cause, --layout-critical, --feeds) and `agenteda review show <Part>[:<key>] | --block <Bench> [--pdf <link or file>]` (the rows with their datasheet crops); a person's stamps go in one session, `agenteda review start` then `agenteda review pr` (one stamp-only PR). Use when asked what needs review, to review or stamp rows, what blocks a release label, or what layout depends on.
+description: List and look at what stands between a design and REVIEWED - library rows and equation records without a current human stamp, and footprints not VERIFIED - with `agenteda review list` (filters --by-cause, --layout-critical, --feeds) and `agenteda review show <Part>[:<key>] | --block <Bench> [--pdf <link or file>]` (the rows with their datasheet crops); you run the session in Claude Code, `agenteda review start` then `agenteda review pr` (one stamp-only PR), and the mentor approves each stamp command at the permission prompt. Use when asked what needs review, to review or stamp rows, what blocks a release label, or what layout depends on.
 ---
 **Default way to review parts: in Claude Code, no browser page.**
 1. `agenteda review list --feeds` names the rows. To look at them: `agenteda review show <Part>[:<key>]` or
@@ -19,13 +19,33 @@ description: List and look at what stands between a design and REVIEWED - librar
    conditions. Add a "check" line only when the row has a real trap (sibling row, sign, condition). No image paths, no
    restated history, no next-row list. Acknowledge a verdict in one short line ("recorded, not stamped"; give the stamp
    command once per session). Output tokens are the cost: one row, one short card.
-4. Stamping is theirs, in the library working copy (AgentEDA-Parts-dev). Before the first stamp of a session run
-   `agenteda review start` (their session branch from `origin/main`). When they say "stamp the ok rows", run one plain
-   `python3 tools/stamp.py --approved-in-claude-code <Part:key>...` with exactly the rows they confirmed `ok` in chat
-   (no compound command); the permission prompt shows it to them and their approval is the stamp (without the flag
-   the tool refuses under `CLAUDECODE`). It changes only their own stamp file. At the end of the session run
-   `agenteda review pr`: one stamp-only PR, which library CI merges by itself; relay its verdict and URL. Never write
-   `verified`, never stamp a row they did not confirm, never run the library's browser review page.
+4. **You run the whole flow in Claude Code; never hand the mentor a CLI command.** The stamp is the mentor's approval of
+   the exact command at the permission prompt, which is why a stamp stays theirs. The library working copy is
+   `AgentEDA-Parts-dev` (a sibling of this repo); use absolute paths so no `cd` is needed.
+   - Before the first stamp of a session: `agenteda --repo <Parts-dev> review start` (their session branch from `origin/main`).
+   - When they say "stamp the ok rows": one plain command with exactly the rows they confirmed `ok` in chat:
+     `python3 <Parts-dev>/tools/stamp.py --approved-in-claude-code <Part:key>... --root <Parts-dev>`. It must be one command:
+     no `cd`, `&&`, `;`, pipe or env prefix (the hook then refuses it); without the flag the tool refuses under
+     `CLAUDECODE`. The prompt shows it to them and their approval is the stamp. It changes only their own stamp file.
+   - At the end: `agenteda --repo <Parts-dev> review pr` (one stamp-only PR; library CI merges it by itself); read the
+     PR's checks and relay the verdict and URL.
+   - Never write `verified`, never stamp a row they did not confirm, never run the library's browser review page.
+   - A remark that a result "looks right" is not a stamp request for rows they were not shown; ask which rows.
+
+**Footprints.** There is no `Part:footprint` stamp. A footprint's state (VERIFIED, DIFF, PLACEHOLDER, UNCHECKED) is computed
+from the part's `[land]` map: the footprint is measured against land rows, which are ordinary rows with datasheet
+crops and stamps. Review a footprint by showing the land rows (`agenteda review show <Part>`), then stamp those rows as
+above. To let the mentor judge the footprint itself, prepare these in the scratch directory and show one per turn:
+1. The datasheet page with the land-pattern table, opened in Safari.
+2. A derived-versus-footprint table: pad sizes and centres computed by a script from the datasheet letters (inches to
+   mm in the script, never in prose), next to the `.kicad_mod` values, each assumption about a letter's meaning marked
+   INFERRED.
+3. A drawing of the pads (SVG) from the footprint's own coordinates, with the axes stated.
+4. If a vendor STEP exists (the datasheet links it; a new vendor domain needs the mentor's approval to fetch): a 3D
+   render. `kicad-cli fp export` is 2D only and `kicad-cli pcb render` needs a board file, so write a throwaway board
+   with the footprint and the model into the scratch directory only (add a small Edge.Cuts outline so the camera has
+   something to frame), render top and isometric views, show them, then delete the board. It is never in the repo, no
+   layout is done, and the hook's layout warning is expected: say why. State that pad alignment was judged by eye.
 
 **Formulas, also in Claude Code** ("review the INA229 formulas"). Python 3.12 only (`.venv/bin/python`).
 1. Cards: `python3 tools/equations.py page <Block> --out-dir <scratch dir>` in AgentEDA-Blocks (library formulas: the
