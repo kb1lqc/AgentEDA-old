@@ -222,8 +222,9 @@ def review_list(ws, a):
     st = status(ws, type("A", (), {"brief": False})())
     r.label = st.label
     if items:
-        r.next = ("a person checks them (agenteda review show) and stamps in one session: agenteda review start, the "
-                  "stamp commands they approve, agenteda review pr; agents never stamp")
+        r.next = ("the mentor checks them in chat (agenteda review show) and says ok per row; then you run, in Claude Code, "
+                  "agenteda review start, one plain stamp command per confirmed batch (the mentor approves it at the "
+                  "prompt) and agenteda review pr (skill review)")
     return r
 
 

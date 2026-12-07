@@ -145,7 +145,7 @@ def session_start(p):
         if out:
             lines += [f"[{r.name}] {out[0]}"] + out[1:per]
     lines = env_line(rs[0]) + lines
-    lines.append("AgentEDA: labels are computed (agenteda status); agents never stamp; see the plugin skills.")
+    lines.append("AgentEDA: labels are computed (agenteda status); a stamp is the mentor's approval of one plain stamp command at the prompt (skill review); see the plugin skills.")
     print("\n".join(lines[:BRIEF_LINES]))
     return 0
 
@@ -168,7 +168,9 @@ def pre_bash(p):
     if STAMP.search(cmd):
         return deny("AgentEDA: the review pages are the mentor's, and stamps are written only by one plain stamp command "
                     "with --approved-in-claude-code (rows: tools/stamp.py; formulas: tools/equations.py stamp), which "
-                    "the mentor approves at the prompt. List what needs a person with `agenteda review list`.")
+                    "the mentor approves at the prompt. Run it yourself in Claude Code, after the mentor confirmed the rows in chat: one "
+                    "command with absolute paths and --root, no cd, &&, ; or pipe, CLAUDECODE untouched (skill review). "
+                    "Do not hand it to the mentor to run.")
     if RELEASE.search(cmd) and not COMPOUND.search(cmd):
         return ask("AgentEDA: this dispatches a release workflow; release tags are the mentor's. Approve only if you "
                    "asked for this release (/agenteda:release) and the repo and version are the ones you meant.")

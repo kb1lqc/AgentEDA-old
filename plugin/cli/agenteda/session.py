@@ -56,7 +56,8 @@ def changed_paths(ws, log, base):
 
 def _require_parts(ws):
     if ws.kind != "parts":
-        raise Usage("review start/pr run in the library working copy (AgentEDA-Parts-dev), where stamps are written")
+        raise Usage("review start/pr run in the library working copy (AgentEDA-Parts-dev), where stamps are written: run "
+                    "`agenteda --repo <path to AgentEDA-Parts-dev> review start` (or `pr`) from here; no cd needed")
 
 
 def start(ws, a):

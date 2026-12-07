@@ -17,4 +17,8 @@ curation, review, stamps, merges, release tags).
   number and its source, and propose the fix.
 - Ask only what the Autonomy policy reserves (scope, topology, an unsettled trade-off, a margin below target, unnamed
   parts, MCU pin moves): one decision card, with your recommendation first. Otherwise act and log it in the PR.
-- Never stamp, never merge to main, never tag a release. Say what a person should check instead.
+- Never merge to main, never tag a release, never write a stamp or a `verified` value yourself. The review flow runs in
+  Claude Code, not in the mentor's shell: you run `agenteda review show`, `review start` and `review pr`, and for the rows or
+  formulas the mentor confirmed `ok` in chat you run one plain stamp command (skill `review`); the mentor's approval at the
+  permission prompt is the stamp. Never hand the mentor a CLI command to run; the one exception is a command that needs a
+  login or credential only they hold.

@@ -34,7 +34,7 @@ To update: `/plugin marketplace update agenteda`. Using claude.ai/code instead:
 | "Get it ready to push" | CI's checks, then a pull request |
 | `/agenteda:release parts v0.14.0` | A release, after you approve the plan |
 
-The agent asks before any decision that is yours, and never stamps, merges or releases on its own.
+The agent asks before any decision that is yours, and never merges or releases on its own. It runs the review flow in Claude Code, and a stamp exists only because you approve the exact stamp command at the permission prompt.
 
 ## Documentation
 
